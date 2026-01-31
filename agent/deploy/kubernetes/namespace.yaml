@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: finrobot
+  labels:
+    app.kubernetes.io/name: finrobot
+    app.kubernetes.io/component: financial-agent

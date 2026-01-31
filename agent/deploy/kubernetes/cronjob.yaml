@@ -1,0 +1,155 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: finrobot-daily-forecast
+  namespace: finrobot
+  labels:
+    app.kubernetes.io/name: finrobot
+    app.kubernetes.io/component: cronjob
+spec:
+  schedule: "0 8 * * 1-5"  # 8:00 AM UTC on weekdays
+  timeZone: "America/New_York"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: finrobot
+            app.kubernetes.io/component: forecast-job
+        spec:
+          serviceAccountName: finrobot
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+            - name: forecast
+              image: finrobot/agent:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - /app/finrobot
+                - forecast
+                - --ticker
+                - NVDA
+              env:
+                - name: OPENAI_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: OPENAI_API_KEY
+                - name: FINNHUB_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: FINNHUB_API_KEY
+                - name: FMP_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: FMP_API_KEY
+              resources:
+                requests:
+                  memory: "256Mi"
+                  cpu: "100m"
+                limits:
+                  memory: "512Mi"
+                  cpu: "300m"
+              volumeMounts:
+                - name: config
+                  mountPath: /app/config.yaml
+                  subPath: config.yaml
+                  readOnly: true
+                - name: output
+                  mountPath: /app/output
+          volumes:
+            - name: config
+              configMap:
+                name: finrobot-config
+            - name: output
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: finrobot-weekly-report
+  namespace: finrobot
+  labels:
+    app.kubernetes.io/name: finrobot
+    app.kubernetes.io/component: cronjob
+spec:
+  schedule: "0 6 * * 0"  # 6:00 AM UTC on Sundays
+  timeZone: "America/New_York"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: finrobot
+            app.kubernetes.io/component: report-job
+        spec:
+          serviceAccountName: finrobot
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          containers:
+            - name: report
+              image: finrobot/agent:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - /app/finrobot
+                - report
+                - --ticker
+                - MSFT
+                - --year
+                - "2024"
+                - --output
+                - /app/reports
+              env:
+                - name: OPENAI_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: OPENAI_API_KEY
+                - name: FINNHUB_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: FINNHUB_API_KEY
+                - name: FMP_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: finrobot-secrets
+                      key: FMP_API_KEY
+              resources:
+                requests:
+                  memory: "512Mi"
+                  cpu: "200m"
+                limits:
+                  memory: "1Gi"
+                  cpu: "500m"
+              volumeMounts:
+                - name: config
+                  mountPath: /app/config.yaml
+                  subPath: config.yaml
+                  readOnly: true
+                - name: reports
+                  mountPath: /app/reports
+          volumes:
+            - name: config
+              configMap:
+                name: finrobot-config
+            - name: reports
+              emptyDir: {}

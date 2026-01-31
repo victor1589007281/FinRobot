@@ -1,0 +1,24 @@
+# FinRobot Configuration Example
+# Copy this file to config.yaml and fill in your API keys
+
+llm:
+  provider: openai
+  model: gpt-4o
+  api_key: ${OPENAI_API_KEY}  # Or put your key directly here
+  base_url: https://api.openai.com/v1
+  timeout: 120
+  temperature: 0.5
+
+api_keys:
+  finnhub: ${FINNHUB_API_KEY}  # Get from https://finnhub.io/
+  fmp: ${FMP_API_KEY}          # Get from https://financialmodelingprep.com/
+  sec: ${SEC_API_KEY}          # Optional
+
+agent:
+  default: Expert_Investor
+  max_turns: 50
+  human_input_mode: NEVER
+
+output:
+  work_dir: ./output
+  report_dir: ./reports

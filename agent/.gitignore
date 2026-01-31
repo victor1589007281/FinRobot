@@ -1,0 +1,59 @@
+# Binaries
+bin/
+finrobot
+finrobot-*
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Output files
+output/
+reports/
+coverage/
+coverage.out
+test-output.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+config.yaml
+!config.yaml.example
+
+# Go vendor
+vendor/
+
+# Debug
+__debug_bin*
+debug
+
+# Temporary
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Logs
+*.log
+logs/
+
+# Build
+dist/
+
+# Air (live reload)
+.air.toml

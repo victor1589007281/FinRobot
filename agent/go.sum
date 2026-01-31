@@ -1,0 +1,2 @@
+# This file will be populated after running `go mod tidy`
+# The dependencies are defined in go.mod

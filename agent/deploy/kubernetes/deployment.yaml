@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finrobot
+  namespace: finrobot
+  labels:
+    app.kubernetes.io/name: finrobot
+    app.kubernetes.io/component: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: finrobot
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: finrobot
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: finrobot
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: finrobot
+          image: finrobot/agent:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: finrobot-secrets
+                  key: OPENAI_API_KEY
+            - name: FINNHUB_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: finrobot-secrets
+                  key: FINNHUB_API_KEY
+            - name: FMP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: finrobot-secrets
+                  key: FMP_API_KEY
+            - name: SEC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: finrobot-secrets
+                  key: SEC_API_KEY
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: output
+              mountPath: /app/output
+            - name: reports
+              mountPath: /app/reports
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            exec:
+              command:
+                - /app/finrobot
+                - --help
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            exec:
+              command:
+                - /app/finrobot
+                - --help
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: finrobot-config
+        - name: output
+          emptyDir: {}
+        - name: reports
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: finrobot
+                topologyKey: kubernetes.io/hostname
